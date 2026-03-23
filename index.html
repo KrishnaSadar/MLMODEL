@@ -1,0 +1,149 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <title>Classifier</title>
+    <style>
+      body {
+        font-family: Arial, sans-serif;
+        text-align: center;
+        padding: 30px;
+        background: #f0f0f0;
+      }
+      h1 {
+        color: #333;
+      }
+      #result {
+        margin-top: 20px;
+        font-size: 1.2em;
+      }
+      .bar-container {
+        width: 300px;
+        margin: 6px auto;
+        text-align: left;
+      }
+      .bar-label {
+        font-size: 0.9em;
+        margin-bottom: 2px;
+      }
+      .bar-bg {
+        background: #ddd;
+        border-radius: 4px;
+        height: 18px;
+      }
+      .bar-fill {
+        height: 18px;
+        border-radius: 4px;
+        background: #4caf50;
+        transition: width 0.3s;
+      }
+      img#preview {
+        max-width: 300px;
+        margin-top: 15px;
+        border-radius: 8px;
+        box-shadow: 0 2px 8px rgba(0, 0, 0, 0.2);
+      }
+      button {
+        padding: 10px 20px;
+        font-size: 1em;
+        margin-top: 10px;
+        cursor: pointer;
+        border-radius: 6px;
+        border: none;
+        background: #4caf50;
+        color: white;
+      }
+      button:hover {
+        background: #45a049;
+      }
+      input[type="file"] {
+        margin-top: 15px;
+      }
+    </style>
+  </head>
+  <body>
+    <h1>Images Classifier</h1>
+    <p>
+      Categories: Disaster | Drainage | MSEDCL | Garbage | Roads | StreetLights
+      | Water Supply
+    </p>
+
+    <input type="file" id="imageUpload" accept="image/*" /><br />
+    <img
+      id="preview"
+      src=""
+      alt="Preview will appear here"
+      style="display: none"
+    /><br />
+    <button onclick="predict()">🔍 Classify Image</button>
+
+    <div id="result"></div>
+
+    <!-- TensorFlow.js + Teachable Machine -->
+    <script src="https://cdn.jsdelivr.net/npm/@tensorflow/tfjs@1.7.4/dist/tf.min.js"></script>
+    <script src="https://cdn.jsdelivr.net/npm/@teachablemachine/image@0.8.5/dist/teachablemachine-image.min.js"></script>
+
+    <script>
+      const MODEL_PATH = "./model/"; // path to your model folder
+      let model;
+
+      // Load model on page load
+      async function loadModel() {
+        document.getElementById("result").innerHTML = "⏳ Loading model...";
+        model = await tmImage.load(
+          MODEL_PATH + "model.json",
+          MODEL_PATH + "metadata.json",
+        );
+        document.getElementById("result").innerHTML =
+          "✅ Model loaded! Upload an image and click Classify.";
+      }
+
+      // Preview image on file select
+      document
+        .getElementById("imageUpload")
+        .addEventListener("change", function () {
+          const file = this.files[0];
+          if (!file) return;
+          const reader = new FileReader();
+          reader.onload = (e) => {
+            const img = document.getElementById("preview");
+            img.src = e.target.result;
+            img.style.display = "block";
+          };
+          reader.readAsDataURL(file);
+        });
+
+      async function predict() {
+        if (!model) {
+          alert("Model still loading, please wait.");
+          return;
+        }
+        const img = document.getElementById("preview");
+        if (!img.src || img.style.display === "none") {
+          alert("Please upload an image first.");
+          return;
+        }
+
+        const predictions = await model.predict(img);
+
+        // Sort by probability
+        predictions.sort((a, b) => b.probability - a.probability);
+
+        let html = "<h3>Results:</h3>";
+        predictions.forEach((p) => {
+          console.log(p);
+          const pct = (p.probability * 100).toFixed(1);
+          html += `
+          <div class="bar-container">
+            <div class="bar-label">${p.className}: <strong>${pct}%</strong></div>
+            <div class="bar-bg"><div class="bar-fill" style="width:${pct}%"></div></div>
+          </div>`;
+        });
+
+        document.getElementById("result").innerHTML = html;
+      }
+
+      loadModel();
+    </script>
+  </body>
+</html>
